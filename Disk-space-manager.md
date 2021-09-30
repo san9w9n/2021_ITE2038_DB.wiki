@@ -76,7 +76,7 @@
 
   When an error occurs, an error message is output through error(), and then the program is forcibly terminated with an exit function.
 
-- Null pointer access or fail memory allocating.
+- Null pointer access or failure of memory allocating.
 - When the *headerPg* is read from an API other than `open_database_file`, an error occurs because there is no *headerPg* if the *headerPg* is zero.
 - File descriptor : When reading or writing a file via pread() and pwrite(), if the return value is not 4096 bytes, which is the page size, or if the negative value is returned, it is an incorrect file I/O, thus error occured.
 - File descriptor in API parameter : When an API is called and *fd* which input as parameter is negative, an error occurs because the API should not be executed .
