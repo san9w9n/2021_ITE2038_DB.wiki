@@ -3,7 +3,7 @@
 
 ## Introduction
 
-  The disk space manager located at the bottom of the layered architecture of the database management system. It stores data on a disk, a physical storage. In the Right above layer, multiple APIs of the disk space manager are called using the logical identifier, page id. In addition, inside the disk space manager, the logical address is mapped to the physical address while maintaining the physical independent with other layers. Since the physical independent is maintained, the upper layers do not know the physical address in which the data is stored.
+  The disk space manager located at the bottom of the layered architecture of the database management system. It stores data on a disk, a physical storage. In the layer right above disk space manager, multiple APIs of the disk space manager are called using the logical identifier, page id. In addition, inside the disk space manager, the logical address is mapped to the physical address while maintaining the physical independent with other layers. Since the physical independent is maintained, the upper layers do not know the physical address in which the data is stored.
 
   There are two ways to implement disk space manager. The first is to store it directly on the disk, and the second is to store it on the file and the operating system stores it on the disk. The first method is fast process, but it is complicated because the size of the code becomes vast and the role of the operating system must be implemented by programmer. However, the second method simplifies the code compared to the first method. Of course, speed is faster in the first way.
 
