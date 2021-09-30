@@ -48,9 +48,6 @@
 - `ssize_t free_page_rdwr(int fd, freePg_t* freePg, pagenum_t pagenum, int write_else_read)`
     1. If *write_else_read* is 1, then implement pwrite() to store *freePg* on disk. On the contrary, If *write_else_read* is 0, then implement pread() to read *freePg* from the disk.
     2. The return value is used to make sure that reading or writing is well executed.
-
-- `void file_close_database_file()`
-    - Run close by taking out the *fd* on the `stack` one by one.
     
 - `pagenum_t file_alloc_page(int fd)`
     1. There are two cases : There are more free pages or not.
@@ -70,6 +67,9 @@
 - `void file_write_page(int fd, pagenum_t pagenum, const page_t* src)`
     1. When page_t is written in a file, the upper layer is expected to be stored in the file as it is without any change in value. Therefore, page_t is stored in the file as it is.
     2. However, if the *pagenum* is zero, it can approach the header page. Therefore, this API only works when the pagenum is not 0.
+
+- `void file_close_database_file()`
+    - Run close by taking out the *fd* on the `stack` one by one.
 
 ### Error Handling
 
