@@ -28,7 +28,7 @@
 ---
 
 - `int64_t open_database_file(char* path)`
-    1. It opens the file by using open() function. when there is no such file, then because of *O_CREAT*, new files will be generated. O_SYNC is used to synchronize all file inputs and outputs. However, to ensure synchronization, fsync() was called when pwrite operated normally.
+    1. It opens the file by using open() function. when there is no such file, then because of *O_CREAT*, new files will be generated. *O_SYNC* is used to synchronize all file inputs and outputs. However, to ensure synchronization, fsync() was called when pwrite operated normally.
     2. In addition, after allocating memory to the *headerPg*, the function `header_page_rdwr`  is called in READ mode. If it has successfully read the *headerPg*, but the file is first created, or if none of the pages exist in the current file, call the `make_free_pages` to increase the size of the file by 10MIB.
     3. Then, by the function `ssize_t header_page_rdwr` with WRITE mode, changed *headerPg stored on file.*
     4. In order to manage all currently open files, *fd* is stored in *fd_array*. *openedfiles*, declared as a global variable, notice how many files are currently open.
