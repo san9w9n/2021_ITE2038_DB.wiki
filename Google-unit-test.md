@@ -1,9 +1,9 @@
 # Google unit test code of project2
 
 ## Part of disk space manager
-  There are a total of six APIs called from the layer just above the disk space manager. `file_open_database_file`, `file_alloc_page`, `file_free_page`, `file_read_page`, `file_write_page` and `file_close_database_file`. Five test functions were used to check whether these six operate correctly.
+  There are a total of six APIs called from the layer just above the disk space manager, `file_open_database_file`, `file_alloc_page`, `file_free_page`, `file_read_page`, `file_write_page` and `file_close_database_file`. Five test functions were used to check whether these six operate correctly.
 
-### Description of test functions 
+### Description of general test functions 
  
 ---  
 
@@ -20,7 +20,7 @@
     5. Erase the file afterwards.
 
 - `TEST(FileCloseTest, HandlesCloseFiles)`
-    - In the future, several files will open and close, so you need to check if all open files close well at once through file_close_database_file. This test is a test to make sure it works well.
+    - In the future, several files will open and close, so you need to check if all open files close well at once through `file_close_database_file`. This test is a test to make sure it works well.
 
     1. Create an array *fd* containing 5 file descriptors. Thereafter, five file names are put in the string array *path*.
 
@@ -31,3 +31,46 @@
     4. Put the file descriptor contained in the *fd* array as an argument in *close* one by one, and if the result is less than zero, the file is closed well.
 
     5. Erase all files.
+
+### Description of test functions by using class
+ 
+---  
+The `FileTest class` calls the constructor when a test in the name of `FileTest` starts, and calls the destructor after that test. At this time, the constructor calls `file_open_database_file`, and the destructor calls `file_close_database_file` and deletes the file.
+
+- `TEST_F(FileTest, HandlesPageAllocation)`
+    - This test is to ensure that the free page list is made correctly when calling `file_free_page`.
+
+    1. Create a *freepage_list* arrangement to make 100 *pagenum*s to be put as arguments in `file_free_page`.
+
+    2. Put the *pagenum* imported through `file_alloc_page` in the *allocated_page*. At this time, the *pagenum* should not be zero.
+
+    3. `file_free_page` is given for all values in the *freepage_list* array.
+
+    4. Since it is last in first out (LIFO), check if it is the same as the *pagenum* taken from `file_alloc_page` as it moves forward from the end of the *freepage_list* array.
+
+
+
+- `TEST_F(FileTest, CheckReadWriteOperation)`
+    - This test is to verify that the operation of `file_read_page` and `file_write_page` is correct.
+
+    1. After creating the *src* of the `page_t` structure, 4096 bytes of data are stored in Reserved.
+
+    2. *src_num* is a *pagenum* granted through `file_alloc_page`. It should always be greater than zero.
+
+    3. Afterwards, src is stored in a file location corresponding to *src_num* through `file_write_page`.
+
+    4. After creating the *dest* of the `page_t` structure, data is read through `file_read_page` from the file location corresponding to *src_num*.
+
+    5. Afterwards, check one by one to see if the same data is contained in *src->Reserved* and *dest->Reserved*.
+
+
+- `TEST_F(FileTest, SizeBecomeTwice)`
+    - This test verifies that `file_alloc_page` correctly doubles the size of a file if there is no longer a free page in the file.
+
+    1. After calculating the size of the file through *lseek*, divide it by 4096, and put how many pages there are in the current file in the *firstsize*.
+
+    2. After that, `file_alloc_page` as much as the *firstsize*, use *lseek* again to calculate the size of the file, and find the number of pages and put them in *twicesize*.
+
+    3. If *twicesize* is twice the *firstsize*, it is correct.
+
+    4. After that, add the value of *twicesize* to the first size again and proceed again from number 2.
