@@ -67,7 +67,7 @@ The `FileTest class` calls the constructor when a test in the name of `FileTest`
 - `TEST_F(FileTest, SizeBecomeTwice)`
     - This test verifies that `file_alloc_page` correctly doubles the size of a file if there is no longer a free page in the file.
 
-    1. After calculating the size of the file through *lseek*, divide it by 4096, and put how many pages there are in the current file in the *firstsize*.
+    1. After calculating the size of the file through *lseek*, divide it by 4096. When the file is first opened, the number of pages in the file should be 2560. Therefore, the number of pages cannot be less than 2560. Then, put how many pages there are in the current file in the *firstsize*.
 
     2. After that, `file_alloc_page` as much as the *firstsize*, use *lseek* again to calculate the size of the file, and find the number of pages and put them in *twicesize*.
 
