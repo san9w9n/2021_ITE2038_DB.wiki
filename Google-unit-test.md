@@ -22,7 +22,7 @@
 - `TEST(FileCloseTest, HandlesCloseFiles)`
     - In the future, several files will open and close, so you need to check if all open files close well at once through `file_close_database_file`. This test is a test to make sure it works well.
 
-    1. Create an array *fd* containing 5 file descriptors. Thereafter, five file names are put in the string array *path*.
+    1. Create an array *fd* containing 3 file descriptors. Thereafter, three file names are put in the string array *path*.
 
     2. It generates all the file names in the path through `file_open_database_file`. At this time, *fd* array should not have a value less than zero.
 
@@ -72,5 +72,3 @@ The `FileTest class` calls the constructor when a test in the name of `FileTest`
     2. After that, `file_alloc_page` as much as the *firstsize*, use *lseek* again to calculate the size of the file, and find the number of pages and put them in *twicesize*.
 
     3. If *twicesize* is twice the *firstsize*, it is correct.
-
-    4. After that, add the value of *twicesize* to the first size again and proceed again from number 2.
