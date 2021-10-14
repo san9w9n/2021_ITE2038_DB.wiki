@@ -104,10 +104,10 @@
 
 ## Designs or required changes for building on-disk b+ tree
 
-- `node -> page_t`
+- `node → page_t`
 <br/> In memory b+tree, the internal node and the leaf node were in the same format, and in the case of record, the pointer was pointed to the address in the leaf node. However, in the on-disk b+tree we make, the internal page can point to the children as the page number as in the existing node, but in the case of the leaf page, the two pages have a different structure because they will store the value directly inside the page. However, since it will be used together through the page_t structure, the unit must be used, and a variable called isLeaf will be required because it must be able to distinguish whether this page is a leaf page or an internal page.
 
-- `leaf node -> leaf page`
+- `leaf node → leaf page`
 <br/> The biggest change to be made is the leaf page part. In the existing memory b+tree, the value was an integer value and only the address was taken through the record structure, so there was no need to consider the size of the record or the space available for storage. However, in the on-disk b+tree, the remaining space inside the page became an important factor because the value is a variable size. Therefore, each time you insert or delete a member variable named free space, you should be able to check how much space is left. And the value must be managed through the slot, and the offset inside the record of the value corresponding to the key must be stored in the slot. The value is inserted from the bottom. In addition, split or merge was determined through the number of keys in the leaf node in memory b+tree, but if there is no more space to put the value in the leaf page, split should proceed, and if the remaining space is larger than threshold when deleted, merge or redistribution should proceed. At this time, whenever a split occurs on the leaf page or a value is deleted, fragments will occur between values, so these fragments should be kept compact. This is because the remaining space is sufficient, but values may not be inserted due to fragments.
 
 - `in-memory → on-disk`
