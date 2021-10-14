@@ -124,7 +124,7 @@ Files and index managers are located in the upper layer of the buffer manager of
 - There are various file organizations, but b+trees perform effective operations on pages that dynamically grow or decrease. It is similar to ISAM structure, but ISAM structure operates effectively in static databases because if overflow occurs when insertion occurs or value is modified, the page must be moved back and forth at scan time. But we have to continue to insert and delete new data. Therefore, we selected a b+tree that can dynamically manage split and merge.
 - Before starting the description, my b+tree directly puts the variable size record in the leaf page. And since the leaf page is a slotted page, the record consists of slot and value. The slot contains key, the size of the value, and the offset of value. The slot is from the top of the body of the leaf page, and the value is from the bottom.
 
-## Function description
+## API & Function description
 
 ### Newly added function
 
@@ -158,3 +158,14 @@ Files and index managers are located in the upper layer of the buffer manager of
 - `start_new_tree`: When a key is tried to insert but there is no tree, it creates a new root page. At this time, this root page is a leaf page. The parent page of the root page is 0, and whenever the root page changes, the header page must be modified, so the set_rootnum of the disk space manager is called.
 - `coalesce_internal`: similar to the operation in-memory b+tree. However, the characteristic of on-disk appears in that after reading the children of the page that merge and disappear, the parent number must be changed and write again.
 - `redistribution_internal`: similar to the operation in-memory b+tree. It is a function called when the key of the internal page is deleted, less than the minimum number of keys, and cannot be combined with the brother page.
+
+### API
+
+---
+
+- `open_table`: Inside, file_open_table_file of the disk space manager is called. If the correct file open is not performed, return -1. If the file is successfully opened, the file descriptor and the mapped table ID are returned.
+- `db_find`:  Find the key on the leaf page of the table. At this time, if the key to be found does not exist, the non-zero value is returned. Find the appropriate leaf page through the find_leaf function, and if there is a key found in the leaf page, ret_val contains the value corresponding to the key, and val_size contains the size of the value. If search operation works successfully, return 0.
+- `db_insert`: It is an API that provides an insert operation. The root page number of the current table is received from the header page through get_rootnum. If root_num is 0, call start_new_tree, otherwise proceed with insertion through insert_into_leaf or insert_into_leaf_after_splitting. If the insertion is successful, return 0. Otherwise, return non-zero value.
+- `db_delete`: It is an API that provides deletion operations. After getting the root num from the header page through get_rootnum, return the non-zero value if the root does not exist. After that, find the appropriate leaf page and call delete_entry to proceed with the deletion operation. If the deletion is successful, return 0. Otherwise, return non-zero value.
+- `init_db`: It is an API that initializes DBMS. Mapping the table_id and file descriptor is performed by the disk space manager, and the header page is also managed by the disk space manager, so there is nothing to do yet.
+- `shutdown_db`: It is an API that shuts down DBMS. Call file_close_table_files from the inside. This closes all open files.
