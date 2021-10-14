@@ -70,3 +70,46 @@
         - When the number of keys in the parent node is greater than or equal to order-1, <br/>
   `insert_into_parent → insert_into_node_after_splitting→ (proceed recursively until overflow occurs in parent node and split does not occur) → insert`
   <br/>Inside the insert_into_node_after_splitting function, all keys and values, including the key to be temporarily inserted, such as split in the leaf node, are stored in temp_keys and temp_pointers. After designating the split point through cut, the value from split is transferred from the temp variable to the new_node newly created through split in the existing node and make_node. In this case, the parents of the child nodes from split should be changed to new_node. Thereafter, the first key of the new_node is inserted into the parent node through insert_into_parent.
+
+## Delete (with detail description of merge)
+
+### Function Description
+
+---
+
+- delete: Check if the key is in the tree, and if it exists in the tree, delete the key. If the key you want to find does not exist, return NULL.
+- delete_entry : If the key value exists in the tree, delete the key value in the tree. Insert is not inserted in advance, but inserted differently depending on the condition, but delete is deleted in advance and processed according to the condition.
+- move_entry_from_node : Remove the key value from the node containing the key value.
+- adjust_root: It is a place where when a deletion occurs, and when a deletion occurs in the root, it is processed. Since root is a special case, occupied invariant is not considered.
+- get_neighbor_index : returns the index in the parent node of the left sibling node of node. If the current node is the leftmost node, return -1.
+- coalesce_node: combine the node where the delete occurred and the neighbor node, but if overflow does not occur, combine the two nodes.
+- redistribute_nodes: If overflow occurs when delete occurs and its neighbor node is merged, transfer one key value of neighbor node to the node where delete occurs.
+
+### Delete process
+
+---
+
+- Check if the key value exists in the tree.
+<br/>`delete → find → delete → find_leaf → delete`
+  <br/>Check whether the key_record value is NULL through the find function to terminate the delete if the key value does not exist, and proceed with the delete if the key value exists. If the key does not exist, return the NULL immediately.
+    
+- Key exists
+<br/>`delete → delete_entry → remove_entry_from_node → delete_entry`
+  <br/> The move_entry_from_node function removes the key value from the node containing the key value.
+    
+- The node is the root node
+<br/> `delete_entry → adjust_root`
+  <br/> If the node in which the delete occurs is the root node, if the number of key values after the delete is more than one, return the root and terminate the delete. If none of the keys remain in the root after the deletion, make the root NULL. At this time, if the root is not a leaf node, the leftmost child is made into a new root.
+    
+- The number of keys < minimum number of keys,
+<br/> `delete_entry → get_neighbor_index → delete_entry`
+  <br/> If the key of the node where the delete occurred is more than the minimum key, simply return the root and end it. However, if it is less than the minimum number of keys, the two nodes must be combined or a key must be taken from the sibling node. Therefore, we obtain the index in the parent node of the neighbor node located to the left of the node n and n where the deletion occurred, and the key value and its index indicated by both pointers in the parent node. At this time, the key in the parent node becomes k_prime. If n is the leftmost node, then the right node of n is the neighbor node.
+    
+    - **Case 1**: When overflow does not occur even if the node where neighbor node and delete occurred are combined **(merge occurs)**
+      <br/>`delete_entry → coalesce_node → (repeat recursively until underflow does not occur or only redistribution occurs)`
+      <br/> If n is the leftmost node and neighbor node is the rightmost node of n, neighbor node becomes n and n becomes neighbor node. If the two nodes are not the leaf node, all key values and pointer, including the parent's k_prime, are added to the neighbor node, and if the leaf node is, only the key values and pointer of the two nodes are added to the neighbor node. After that, k_prime must be deleted from the parent node, so the key value of the parent node is deleted again through the delete_entry function. This process must be repeated recursively until underflow does not occur or redistribution occurs.
+        
+    - **Case 2**: "neighbor node" and "delete" are combined, and when overflow occurs,
+      <br/> `delete_entry → redistribute_nodes`
+      <br/> First, when n is not the leftmost node, move the key value and pointer to the rightmost node of the leftmost node. If these two nodes are leaf nodes, put the rightmost key value of the neighbor node into the leftmost key value of the node and change the prime key value of the parent node to the leftmost key value of the node. If these two nodes are not leaf nodes, put the rightmost key value of the neighbor node in the prime key value and the original prime key value in the leftmost side of the node. 
+      <br/> If node is the leftmost node and neighbor node is the rightmost node of node, the work of putting the leftmost key value of the neighbor node to the rightmost node is performed in the same way as above. Finish delete after the work is finished.
