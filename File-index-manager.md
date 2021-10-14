@@ -23,42 +23,30 @@
 ---
 
 - Check the duplicates.
+<br/> `insert → find → find_leaf → find → insert`
+<br/> 1. Determine whether a key value exists through the find function ⇒ find_leaf is called inside the find function. In this case, inside the find_leaf, an appropriate leaf node containing a key is returned to c of the find function. In this case, if c is NULL, it means that the tree is empty, so it returns NULL even in the find function. If c is not NULL, search for a key to insert in c (leaf node). If the key user want to insert already exists in c, return the record address corresponding to that key. If c is searched from beginning to end and the corresponding key does not exist, return NULL.
+<br/> 2. After the find call, inside insert ⇒ If the return value of the find function is not NULL, it means that the key to be inserted already exists in the leaf node, so return the address of the root without inserting it. Otherwise, implements insert operation.
 
-`insert → find → find_leaf → find → insert`
-
-1. Determine whether a key value exists through the find function ⇒ find_leaf is called inside the find function. In this case, inside the find_leaf, an appropriate leaf node containing a key is returned to c of the find function. In this case, if c is NULL, it means that the tree is empty, so it returns NULL even in the find function. If c is not NULL, search for a key to insert in c (leaf node). If the key user want to insert already exists in c, return the record address corresponding to that key. If c is searched from beginning to end and the corresponding key does not exist, return NULL.
-2. After the find call, inside insert ⇒ If the return value of the find function is not NULL, it means that the key to be inserted already exists in the leaf node, so return the address of the root without inserting it. Otherwise, implements insert operation.
 - Create a value record.
+<br/> `insert → make_record → insert`
+<br/> 1. Create a new record through the make_record function ⇒ Create a new record containing the value value through the make_record function and place the address of the record in the record* pointer inside the insert function.
 
-`insert → make_record → insert`
-
-1. Create a new record through the make_record function ⇒ Create a new record containing the value value through the make_record function and place the address of the record in the record* pointer inside the insert function.
 - Start insert
     - **Case 1**: Empty tree
-    
-    `insert → start_new_tree → make_leaf → make_node → make_leaf → start_new_tree → insert`
-    
-    1.  Call make_leaf in start_new_tree ⇒ In make_leaf, invoke make_node to create a non-leaf node, replace it with a non-leaf node, and return the address of that node. After storing it in the root of start_new_tree, put the key and record that you want to insert into the pointer of the first key and record. Since the next leaf does not yet exist, the last pointer is NULL. After that, return the route. Automatically, in insert, the return value of start_new_tree is returned.
+<br/> `insert → start_new_tree → make_leaf → make_node → make_leaf → start_new_tree → insert`
+<br/> 1.  Call make_leaf in start_new_tree ⇒ In make_leaf, invoke make_node to create a non-leaf node, replace it with a non-leaf node, and return the address of that node. After storing it in the root of start_new_tree, put the key and record that you want to insert into the pointer of the first key and record. Since the next leaf does not yet exist, the last pointer is NULL. After that, return the route. Automatically, in insert, the return value of start_new_tree is returned.
     
     - **Case 2**: Enough space for new key
-    
-    `insert → find_leaf → insert → insert_into_leaf → insert`
-    
-    1. Find the leaf node to which the key value will be entered. Through the find_leaf function, the leaf node in which the key value should be entered is stored in node*leaf.
-    
-    2. Insert the key value in the leaf node. Insert the key value in the leaf node through the insert_into_leaf function. After that, the insert ends.
+<br/> `insert → find_leaf → insert → insert_into_leaf → insert`
+<br/> 1. Find the leaf node to which the key value will be entered. Through the find_leaf function, the leaf node in which the key value should be entered is stored in node*leaf.
+<br/> 2. Insert the key value in the leaf node. Insert the key value in the leaf node through the insert_into_leaf function. After that, the insert ends.
     
     - **Case 3: No enough space for new key** **(split occur)**
-    
-    `insert → find_leaf → insert → insert_into_leaf_after_splitting → make_leaf → make_node → make_leaf → insert_into_leaf_after_splitting → cut → insert_into_leaf_after_splitting → insert_into_parent`
-    
-    1. Insert the key value in the leaf node. Since there is no space to put in the key, temp_keys and temp_pointers are temporarily created to contain the keys and pointers present in the corresponding leaf node. At this time, put the keys to be inserted according to the order of alignment.
-    
-    2. Create a new leaf node and split it. A new leaf node is created through the make_leaf function. After deciding where to split through the cut function, put the key and record before split point in temp_key in the original leaf node. After that, put the key and record from the split point in the newly created new_leaf.
-    
-    3. It delivers the new key value to the parent node. After split, the first key of new_leaf must be insert to the parent node. Therefore, insert_into parent is called.
-    
-    4. **After insert_into_parent call** over to computational process in internal node <br/>
+<br/> `insert → find_leaf → insert → insert_into_leaf_after_splitting → make_leaf → make_node → make_leaf → insert_into_leaf_after_splitting → cut → insert_into_leaf_after_splitting → insert_into_parent`
+<br/> 1. Insert the key value in the leaf node. Since there is no space to put in the key, temp_keys and temp_pointers are temporarily created to contain the keys and pointers present in the corresponding leaf node. At this time, put the keys to be inserted according to the order of alignment.
+<br/> 2. Create a new leaf node and split it. A new leaf node is created through the make_leaf function. After deciding where to split through the cut function, put the key and record before split point in temp_key in the original leaf node. After that, put the key and record from the split point in the newly created new_leaf.
+<br/> 3. It delivers the new key value to the parent node. After split, the first key of new_leaf must be insert to the parent node. Therefore, insert_into parent is called.
+<br/> 4. **After insert_into_parent call** (over to computational process in internal node) <br/>
        i. the parent node does not exist<br/> `insert_into_parent → insert_into_new_root → make_node → insert_into_new_root → insert`
 <br/>It creates a new root node through the insert_into_new_root function. After creating a new internal node through make_node, the two nodes split below are made to have children. The child also changes the parent to root node.
 <br/>ii.  parent node exist <br/>
@@ -113,3 +101,14 @@
       <br/> `delete_entry → redistribute_nodes`
       <br/> First, when n is not the leftmost node, move the key value and pointer to the rightmost node of the leftmost node. If these two nodes are leaf nodes, put the rightmost key value of the neighbor node into the leftmost key value of the node and change the prime key value of the parent node to the leftmost key value of the node. If these two nodes are not leaf nodes, put the rightmost key value of the neighbor node in the prime key value and the original prime key value in the leftmost side of the node. 
       <br/> If node is the leftmost node and neighbor node is the rightmost node of node, the work of putting the leftmost key value of the neighbor node to the rightmost node is performed in the same way as above. Finish delete after the work is finished.
+
+## Designs or required changes for building on-disk b+ tree
+
+- `node -> page_t`
+<br/> In memory b+tree, the internal node and the leaf node were in the same format, and in the case of record, the pointer was pointed to the address in the leaf node. However, in the on-disk b+tree we make, the internal page can point to the children as the page number as in the existing node, but in the case of the leaf page, the two pages have a different structure because they will store the value directly inside the page. However, since it will be used together through the page_t structure, the unit must be used, and a variable called isLeaf will be required because it must be able to distinguish whether this page is a leaf page or an internal page.
+
+- `leaf node -> leaf page`
+<br/> The biggest change to be made is the leaf page part. In the existing memory b+tree, the value was an integer value and only the address was taken through the record structure, so there was no need to consider the size of the record or the space available for storage. However, in the on-disk b+tree, the remaining space inside the page became an important factor because the value is a variable size. Therefore, each time you insert or delete a member variable named free space, you should be able to check how much space is left. And the value must be managed through the slot, and the offset inside the record of the value corresponding to the key must be stored in the slot. The value is inserted from the bottom. In addition, split or merge was determined through the number of keys in the leaf node in memory b+tree, but if there is no more space to put the value in the leaf page, split should proceed, and if the remaining space is larger than threshold when deleted, merge or redistribution should proceed. At this time, whenever a split occurs on the leaf page or a value is deleted, fragments will occur between values, so these fragments should be kept compact. This is because the remaining space is sufficient, but values may not be inserted due to fragments.
+
+- `in-memory → on-disk`
+<br/> And whenever the content of the page changes, the changed content should be reflected in the file, so after insert or delete, it should be reflected in the file through the API of the disk space manager. Every time it is reflected in the file, a definite synchronization must be made through fsync. In addition, when the root page changes, the content of the header page should be changed, and the getter and setter functions should be used to prevent other contents of the header page from changing.
