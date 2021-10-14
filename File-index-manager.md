@@ -1,4 +1,4 @@
-# Analysis of b+tree operating in memory
+# Analysis of in memory b+tree 
 
 ## Insert (with detail description of split)
 
