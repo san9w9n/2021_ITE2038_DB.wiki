@@ -4,6 +4,7 @@
   - [Disk space manager](Disk-space-manager)
   - [Files and index manager](File-index-manager)
       - [Analysis of in memory b+tree](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/File-index-manager#analysis-of-in-memory-btree)
+      - [The implementation of files and index manager](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/File-index-manager#the-implementation-of-files-and-index-manager)
   - [Google unit test](Google-unit-test)
 ---
 
