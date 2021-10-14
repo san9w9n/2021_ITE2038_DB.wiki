@@ -8,7 +8,7 @@ There are two ways to implement disk space manager. The first is to store it dir
 
 ## Project 2-1-1 : File Manager (disk space manager)
 
-The disk space manager I implemented is the second way to store it in a file. This is because the first method has difficult in maintaining, while this method is not complicated. The file manager consists of two files, file.h and [file.cc](http://file.cc/). In file.h, there is a 4096 bytes structure to be stored in units of 4096 bytes in the file, and there are several API declarations in which the upper layer puts logical address as a parameter. In [file.cc](http://file.cc/), there is a definition of API .
+The disk space manager I implemented is the second way to store it in a file. This is because the first method has difficult in maintaining, while this method is not complicated. The file manager consists of two files, file.h and file.cc. In file.h, there is a 4096 bytes structure to be stored in units of 4096 bytes in the file, and there are several API declarations in which the upper layer puts logical address as a parameter. In file.cc, there is a definition of API .
 
 ### Structure defined in file.h
 
@@ -32,7 +32,7 @@ The disk space manager I implemented is the second way to store it in a file. Th
     - It is free page structure. Like the format of the linked list, there is a *nextfree_num* indicating the ID of the next free page. Therefore, the *pagenum* of the page, which was most recently free page through API, becomes *free_num* of *headerPg_t*.
     - The *nextfree_num* of the last free page should be zero.
 
-### API, some functions, and a structure defined in [file.cc](http://file.cc/)
+### API, some functions, and a structure defined in file.cc
 
 ---
 
