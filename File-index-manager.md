@@ -112,3 +112,49 @@
 
 - `in-memory → on-disk`
 <br/> And whenever the content of the page changes, the changed content should be reflected in the file, so after insert or delete, it should be reflected in the file through the API of the disk space manager. Every time it is reflected in the file, a definite synchronization must be made through fsync. In addition, when the root page changes, the content of the header page should be changed, and the getter and setter functions should be used to prevent other contents of the header page from changing.
+
+# The implementation of files and index manager
+
+## Introduction
+
+Files and index managers are located in the upper layer of the buffer manager of the layered architecture of the database management system. Buffer manager is not essential for DBMS to operate, but this files and index manager is essential. The reason is that DBMS should be able to effectively insert, delete, change, and search records. It is this files and index manager that helps with this operation. In my DBMS, the files and index manager is based on b+tree.
+
+## Project 2-2: File index manager (On-disk b+tree)
+
+- There are various file organizations, but b+trees perform effective operations on pages that dynamically grow or decrease. It is similar to ISAM structure, but ISAM structure operates effectively in static databases because if overflow occurs when insertion occurs or value is modified, the page must be moved back and forth at scan time. But we have to continue to insert and delete new data. Therefore, we selected a b+tree that can dynamically manage split and merge.
+- Before starting the description, my b+tree directly puts the variable size record in the leaf page. And since the leaf page is a slotted page, the record consists of slot and value. The slot contains key, the size of the value, and the offset of value. The slot is from the top of the body of the leaf page, and the value is from the bottom.
+
+## Function description
+
+### Newly added function
+
+---
+
+- `valueCopy`: It is a function that contains the size of the char* format src to be inserted in the corresponding offset of the rest of the leaf page. At this time, the offset should be set carefully so as not to invade other value values.
+- `compact_value`: It is a function called to make the fragments that occur when deleting the slot and the corresponding value in the leaf page compact. The value is stored one by one from the bottom.
+- `delete_leaf`: It is a function called to erase the slot with the key to be deleted and the corresponding value from the leaf page. In this case, a comp_value is called to erase fragments between internal values.
+- `delete_internal`: It is a function that deletes the key to be deleted from the internal page.
+- `coalesce_leaf`: When the free space of the leaf page becomes larger than the threshold after deleting the slot of the leaf, the free space of the sibling page is larger than the size of the current contents of the leaf, which is a function that fits the original leaf page to the sibling page. The transferred values are stored directly in front of the last inserted value. Afterwards, delete_entry is called to delete the key of the parent page corresponding to get_my_index.
+- `redistribution_leaf`: When the free space of the leaf page becomes larger than the threshold after deleting the slot of the leaf page, if the free space of the leaf page cannot be combined, it is a function that comes with the slot and value of the brother page until the free space of the leaf page becomes smaller than the threshold. After that, the key corresponding to the index in the parent page obtained through get_my_index must be changed. Again, the values must be kept compact after the operation is completed.
+
+### Modified function
+
+---
+
+- `insert_into_leaf_after_splitting`: You want to insert a new slot and corresponding value into the leaf page, which is a function of splitting the page when the free space of the leaf page is not sufficient. At this time, fragments occur between values in the process of moving the value of the origin page to new_leaf, which is kept compact through old_leaf.
+- `insert_into_leaf`: When inserting a new slot and corresponding value into the leaf page, simply insert if there is sufficient free space in the leaf page. The value is inserted just before the last inserted value (the reason why it is described as before is that the value is stored from the end).
+- `get_my_index`: It is a function changed from get_neighbor_index to find a key that should be deleted or changed during the main page when a merge occurs or a redistribution occurs.
+- `delete_entry`: deletion of internal and leaf pages is a function that actually occurs. If it is a root page, whether it is a leaf page or an internal page, call adjust_root. Since then, the deletion operation of the leaf page and the internal page is divided because, unlike the in-memory b+tree, the on-disk b+tree not only has different structures of the leaf page and internal page, but also has different conditions for merge or redistribution, and only one internal page has increased. Therefore, we divide the case of the leaf page and the case of the internal page.
+- `adjust_root`: whether it is a leaf page or an internal page, when deletion occurs in the root, just erase it. However, what is newly added is that it makes the value of the leaf page compact.
+
+### Similarly working function
+
+---
+
+- `find_leaf`: returns the page number of the appropriate leaf page where the key you want to find exists.
+- `insert_into_internal_after_splitting`: This is a function of splitting this page if overflow occurs when inserting a key into the internal page.
+- `insert_into_internal`: When a key is inserted into an internal page, overflow does not occur.
+- `insert_into_person`: A function called when inserting a new key into the parent page. At this time, the page where the insertion operation takes place is an internal page, so the insert_into_internal function is called from the inside.
+- `start_new_tree`: When a key is tried to insert but there is no tree, it creates a new root page. At this time, this root page is a leaf page. The parent page of the root page is 0, and whenever the root page changes, the header page must be modified, so the set_rootnum of the disk space manager is called.
+- `coalesce_internal`: similar to the operation in-memory b+tree. However, the characteristic of on-disk appears in that after reading the children of the page that merge and disappear, the parent number must be changed and write again.
+- `redistribution_internal`: similar to the operation in-memory b+tree. It is a function called when the key of the internal page is deleted, less than the minimum number of keys, and cannot be combined with the brother page.
