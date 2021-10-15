@@ -13,7 +13,7 @@ The disk space manager I implemented is the second way to store it in a file. Th
 ### Structure defined in file.h
 
 ---
-
+- `Table* table`: For a more reliable separation from the upper layer of the disk space manager, instead of giving the return value of file_open_table_file as a file descriptor, i try to return by mapping the table_id. while considering whether to map the table_id and file descriptor by using stack or array, it was judged that it would be effective to take time for O(1) to check whether the table_id is a valid. Stack has a disadvantage in that it takes time of O(n) to search for values, so an array of table structures was selected.
 - `pageheader_t`
     - The header of the page. There are variables indicating the parent page number of the page, variables that distinguish whether this page is leaf or internal, and variables that indicate the number of keys.
 - `branch_t`
@@ -32,13 +32,13 @@ The disk space manager I implemented is the second way to store it in a file. Th
     - It is free page structure. Like the format of the linked list, there is a *nextfree_num* indicating the ID of the next free page. Therefore, the *pagenum* of the page, which was most recently free page through API, becomes *free_num* of *headerPg_t*.
     - The *nextfree_num* of the last free page should be zero.
 
+**`__attribute__(_packed__)` provided by gcc was used to eliminate padding that occurs automatically when creating structures.**
 ### API, some functions, and a structure defined in file.cc
 
 ---
 
-- `Table* table`: For a more reliable separation from the upper layer of the disk space manager, instead of giving the return value of file_open_table_file as a file descriptor, i try to return by mapping the table_id. while considering whether to map the table_id and file descriptor by using stack or array, It was judged that it would be effective to take time for O(1) to check whether the table_id is a valid when the table_id is received from the API of the disk space manager. Stack has a disadvantage in that it takes time of O(n) to search for values, so an array of table structures was selected.
-- `int find_duplicate_file(const char* path)`: The path of the file is also stored in the table structure. Therefore, this function determines whether a file of the corresponding path has ever been opened.
-- `int isValid_table(int64_t table_id)`: This function determines whether table_id is a valid table_id. If the fd value included in the *table_id*th index of the table array is negative, it is an invalid table_id.
+- `int find_duplicate_file(const char* path)`: The path of the file is also stored in the table structure. Therefore, this function determines whether a file of the corresponding path has ever been opened. It guarantees that the file can only be opened once.
+- `int isValid_table(int64_t table_id)`: This API determines whether table_id is a valid table_id. If the fd value included in the *table_id*th index of the table array is negative, it is an invalid table_id.
 - `int64_t file_open_table_file(const char* path)`
     1. It opens the file by using open() function. when there is no such file, then because of *O_CREAT*, new files will be generated. *O_SYNC* is used to synchronize all file inputs and outputs. However, to ensure synchronization, *fsync()* was called when pwrite operated normally.
     2. If `fd` is valid, add a new fd and file path to the table array. 
@@ -75,6 +75,12 @@ The disk space manager I implemented is the second way to store it in a file. Th
 - `void file_close_table_files()`
     - Run close by taking out the *fd* on the table array one by one.
 
+- `pagenum_t get_rootnum(int64_t table_id)`
+    - Among the values of the header page, the other values except root_num need not be viewed in the upper layer, so getter was used.
+
+- `void set_rootnum(int64_t table_id, pagenum_t root_num)`
+    - The rest of the values of the header page except root_num should not be changed in the upper layer.
+
 ### Error Handling
 
 ---
@@ -82,7 +88,5 @@ The disk space manager I implemented is the second way to store it in a file. Th
 When an error occurs, an error message is output through error(), and then the program is forcibly terminated with an exit function.
 
 - Null pointer access or failure of memory allocating.
-- When the *headerPg* is read from an API other than `open_database_file`, an error occurs because there is no *headerPg* if the *headerPg* is zero.
+- When the *headerPg* is read from an API other than `file_open_table_file`, an error occurs because there is no *headerPg* if the *headerPg* is zero.
 - File descriptor : When reading or writing a file via pread() and pwrite(), if the return value is not 4096 bytes, which is the page size, or if the negative value is returned, it is an incorrect file I/O, thus error occured.
-- File descriptor in API parameter : When an API is called and *fd* which input as parameter is negative, an error occurs because the API should not be executed .
-- All API receive table_id as a parameter. In order to confirm whether this table_id is a valid table_id, `isValid_table` is first used.
