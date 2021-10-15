@@ -34,7 +34,7 @@
 - Start insert
     - **Case 1**: Empty tree
 <br/> `insert → start_new_tree → make_leaf → make_node → make_leaf → start_new_tree → insert`
-<br/> 1.  Call make_leaf in start_new_tree ⇒ In make_leaf, invoke make_node to create a non-leaf node, replace it with a non-leaf node, and return the address of that node. After storing it in the root of start_new_tree, put the key and record that it want to insert into the pointer of the first key and record. Since the next leaf does not yet exist, the last pointer is NULL. After that, return the root. Automatically, in insert, the return value of start_new_tree is returned.
+<br/> 1.  Call make_leaf in start_new_tree ⇒ In make_leaf, invoke make_node to create a non-leaf node, replace it with a leaf node, and return the address of that node. After storing it in the root of start_new_tree, put the key and record that it want to insert into the pointer of the first key and record. Since the next leaf does not yet exist, the last pointer is NULL. After that, return the root. Automatically, in insert, the return value of start_new_tree is returned.
     
     - **Case 2**: Enough space for new key
 <br/> `insert → find_leaf → insert → insert_into_leaf → insert`
@@ -65,13 +65,13 @@
 
 ---
 
-- delete: Check if the key is in the tree, and if it exists in the tree, delete the key. If the key you want to find does not exist, return NULL.
-- delete_entry : If the key value exists in the tree, delete the key value in the tree. Insert is not inserted in advance, but inserted differently depending on the condition, but delete is deleted in advance and processed according to the condition.
-- move_entry_from_node : Remove the key value from the node containing the key value.
-- adjust_root: It is a place where when a deletion occurs, and when a deletion occurs in the root, it is processed. Since root is a special case, occupied invariant is not considered.
-- get_neighbor_index : returns the index in the parent node of the left sibling node of node. If the current node is the leftmost node, return -1.
-- coalesce_node: combine the node where the delete occurred and the neighbor node, but if overflow does not occur, combine the two nodes.
-- redistribute_nodes: If overflow occurs when delete occurs and its neighbor node is merged, transfer one key value of neighbor node to the node where delete occurs.
+- `delete`: Check if the key is in the tree, and if it exists in the tree, delete the key. If the key you want to find does not exist, return root without executing deletion.
+- `delete_entry`: If the key value exists in the tree, delete the key value in the tree. Insert operation is not inserted in advance, because inserted differently depending on the condition. However, delete operation is deleted in advance and processed according to the condition.
+- `remove_entry_from_node`: Remove the key value from the node containing the key value.
+- `adjust_root`: When a deletion occurs in the root, it is processed. Since root is a special case, occupied invariant is not considered.
+- get_neighbor_index : returns the index of the left sibling node in its parent node. If the current node is the leftmost node, return -1.
+- coalesce_node: If merge the node where the delete occurred and the neighbor node, but overflow will not occur, merge the two nodes.
+- redistribute_nodes: If overflow occurs when deletion-occurred node and its neighbor node is merged, transfer one key value of neighbor node to the node where delete occurs.
 
 ### Delete process
 
@@ -91,27 +91,24 @@
     
 - The number of keys < minimum number of keys,
 <br/> `delete_entry → get_neighbor_index → delete_entry`
-  <br/> If the key of the node where the delete occurred is more than the minimum key, simply return the root and end it. However, if it is less than the minimum number of keys, the two nodes must be combined or a key must be taken from the sibling node. Therefore, we obtain the index in the parent node of the neighbor node located to the left of the node n and n where the deletion occurred, and the key value and its index indicated by both pointers in the parent node. At this time, the key in the parent node becomes k_prime. If n is the leftmost node, then the right node of n is the neighbor node.
+  <br/> If the key of the node where the delete occurred is more than the minimum key, simply return the root and end it. However, if it is less than the minimum number of keys, the two nodes must be combined or a key must be taken from the sibling node. Therefore, we obtain the index where the left neighbor node located in the parent node, and the key of that index. At this time, the key in the parent node becomes k_prime. If n is the leftmost node, then the right node of n is the neighbor node.
     
-    - **Case 1**: When overflow does not occur even if the node where neighbor node and delete occurred are combined **(merge occurs)**
+    - **Case 1**: When overflow does not occur even if the node where neighbor node and the node where delete occurred are merged **(merge occurs)**
       <br/>`delete_entry → coalesce_node → (repeat recursively until underflow does not occur or only redistribution occurs)`
       <br/> If n is the leftmost node and neighbor node is the rightmost node of n, neighbor node becomes n and n becomes neighbor node. If the two nodes are not the leaf node, all key values and pointer, including the parent's k_prime, are added to the neighbor node, and if the leaf node is, only the key values and pointer of the two nodes are added to the neighbor node. After that, k_prime must be deleted from the parent node, so the key value of the parent node is deleted again through the delete_entry function. This process must be repeated recursively until underflow does not occur or redistribution occurs.
         
-    - **Case 2**: "neighbor node" and "delete" are combined, and when overflow occurs,
+    - **Case 2**: neighbor node and the node where deletion occurred are merged, and overflow occurs
       <br/> `delete_entry → redistribute_nodes`
       <br/> First, when n is not the leftmost node, move the key value and pointer to the rightmost node of the leftmost node. If these two nodes are leaf nodes, put the rightmost key value of the neighbor node into the leftmost key value of the node and change the prime key value of the parent node to the leftmost key value of the node. If these two nodes are not leaf nodes, put the rightmost key value of the neighbor node in the prime key value and the original prime key value in the leftmost side of the node. 
-      <br/> If node is the leftmost node and neighbor node is the rightmost node of node, the work of putting the leftmost key value of the neighbor node to the rightmost node is performed in the same way as above. Finish delete after the work is finished.
+      <br/> If node is the leftmost node, the work of putting the leftmost key value of the neighbor node to the rightmost node is performed in the same way as above. Finish delete after the work is finished.
 
 ## Designs or required changes for building on-disk b+ tree
 
 - `node → page_t`
-<br/> In memory b+tree, the internal node and the leaf node were in the same format, and in the case of record, the pointer was pointed to the address in the leaf node. However, in the on-disk b+tree we make, the internal page can point to the children as the page number as in the existing node, but in the case of the leaf page, the two pages have a different structure because they will store the value directly inside the page. However, since it will be used together through the page_t structure, the unit must be used, and a variable called isLeaf will be required because it must be able to distinguish whether this page is a leaf page or an internal page.
+<br/> In memory b+tree, the internal node and the leaf node were in the same format, and in the case of record, the pointer pointed the record address in the leaf node. However, in the on-disk b+tree i made, the internal page could point to the children as the page number as in the existing node, but in the case of the leaf page, the leaf page will store the value directly inside the page. However, since it will be used together through the page_t structure, the union must be used, and a variable called isLeaf will be required because it must be able to distinguish whether this page is a leaf page or an internal page.
 
 - `leaf node → leaf page`
-<br/> The biggest change to be made is the leaf page part. In the existing memory b+tree, the value was an integer value and only the address was taken through the record structure, so there was no need to consider the size of the record or the space available for storage. However, in the on-disk b+tree, the remaining space inside the page became an important factor because the value is a variable size. Therefore, each time you insert or delete a member variable named free space, you should be able to check how much space is left. And the value must be managed through the slot, and the offset inside the record of the value corresponding to the key must be stored in the slot. The value is inserted from the bottom. In addition, split or merge was determined through the number of keys in the leaf node in memory b+tree, but if there is no more space to put the value in the leaf page, split should proceed, and if the remaining space is larger than threshold when deleted, merge or redistribution should proceed. At this time, whenever a split occurs on the leaf page or a value is deleted, fragments will occur between values, so these fragments should be kept compact. This is because the remaining space is sufficient, but values may not be inserted due to fragments.
-
-- `in-memory → on-disk`
-<br/> And whenever the content of the page changes, the changed content should be reflected in the file, so after insert or delete, it should be reflected in the file through the API of the disk space manager. Every time it is reflected in the file, a definite synchronization must be made through fsync. In addition, when the root page changes, the content of the header page should be changed, and the getter and setter functions should be used to prevent other contents of the header page from changing.
+<br/> The biggest change to be made is the leaf page part. In the existing memory b+tree, the value was an integer value and only the address was taken through the record structure, so there was no need to consider the size of the record or the space available for storage. However, in the on-disk b+tree, the remaining space inside the page became an important factor because the value is a variable size. Therefore, each time DBMS executes insert or delete operation, it should check how much freespace is left. And the value must be managed through the slot, the offset of the value, the key that indicates record, and the size of value must be stored in the slot. The value is inserted from the bottom. In addition, split or merge was determined through the number of keys in the leaf node in memory b+tree, but in on-disk b+tree if there is no more space to put the value in the leaf page, split should proceed, and if the remaining space is larger than threshold when deleted, merge or redistribution should proceed. Also, whenever a split occurs on the leaf page or a value is deleted, fragments will occur between values, so these fragments should be kept compact. This is because the remaining space is sufficient, but values may not be inserted due to fragments.
 
 # The implementation of files and index manager
 
@@ -130,34 +127,34 @@ Files and index managers are located in the upper layer of the buffer manager of
 
 ---
 
-- `valueCopy`: It is a function that contains the size of the char* format src to be inserted in the corresponding offset of the rest of the leaf page. At this time, the offset should be set carefully so as not to invade other value values.
+- `valueCopy`: It is a function that contains the the char* format src to be inserted in the corresponding offset of the rest of the leaf page. At this time, the offset should be set carefully so as not to invade other value values.
 - `compact_value`: It is a function called to make the fragments that occur when deleting the slot and the corresponding value in the leaf page compact. The value is stored one by one from the bottom.
-- `delete_leaf`: It is a function called to erase the slot with the key to be deleted and the corresponding value from the leaf page. In this case, a comp_value is called to erase fragments between internal values.
+- `delete_leaf`: It is a function called to erase the slot with the key to be deleted and the corresponding value from the leaf page. In this case, a compact_value is called to erase fragments between values.
 - `delete_internal`: It is a function that deletes the key to be deleted from the internal page.
 - `coalesce_leaf`: When the free space of the leaf page becomes larger than the threshold after deleting the slot of the leaf, the free space of the sibling page is larger than the size of the current contents of the leaf, which is a function that fits the original leaf page to the sibling page. The transferred values are stored directly in front of the last inserted value. Afterwards, delete_entry is called to delete the key of the parent page corresponding to get_my_index.
-- `redistribution_leaf`: When the free space of the leaf page becomes larger than the threshold after deleting the slot of the leaf page, if the free space of the leaf page cannot be combined, it is a function that comes with the slot and value of the brother page until the free space of the leaf page becomes smaller than the threshold. After that, the key corresponding to the index in the parent page obtained through get_my_index must be changed. Again, the values must be kept compact after the operation is completed.
+- `redistribution_leaf`: When the free space of the leaf page becomes larger than the threshold after deleting the slot of the leaf page, if the free space of the leaf page cannot be combined, it is a function that pull the slot and value of the sibling page until the free space of the leaf page becomes smaller than the threshold. After that, the key corresponding to the index in the parent page obtained through get_my_index must be changed. Again, the values must be kept compact after the operation is completed.
 
 ### Modified function
 
 ---
 
-- `insert_into_leaf_after_splitting`: You want to insert a new slot and corresponding value into the leaf page, which is a function of splitting the page when the free space of the leaf page is not sufficient. At this time, fragments occur between values in the process of moving the value of the origin page to new_leaf, which is kept compact through old_leaf.
+- `insert_into_leaf_after_splitting`: User want to insert a new slot and corresponding value into the leaf page, which is a function of splitting the page when the free space of the leaf page is not sufficient. At this time, fragments occur between values in the process of moving the value of the origin page to new_leaf. Therefore, it needs to be kept compact.
 - `insert_into_leaf`: When inserting a new slot and corresponding value into the leaf page, simply insert if there is sufficient free space in the leaf page. The value is inserted just before the last inserted value (the reason why it is described as before is that the value is stored from the end).
-- `get_my_index`: It is a function changed from get_neighbor_index to find a key that should be deleted or changed during the main page when a merge occurs or a redistribution occurs.
-- `delete_entry`: deletion of internal and leaf pages is a function that actually occurs. If it is a root page, whether it is a leaf page or an internal page, call adjust_root. Since then, the deletion operation of the leaf page and the internal page is divided because, unlike the in-memory b+tree, the on-disk b+tree not only has different structures of the leaf page and internal page, but also has different conditions for merge or redistribution, and only one internal page has increased. Therefore, we divide the case of the leaf page and the case of the internal page.
+- `get_my_index`: It is a function changed from get_neighbor_index to find a key of parent page that should be deleted or changed during merge occurs or redistribution occurs.
+- `delete_entry`: It is a function that deletion of internal and leaf pages actually occurs. If it is a root page, whether it is a leaf page or an internal page, call adjust_root. Since then, the deletion operation of the leaf page and the internal page is divided because, unlike the in-memory b+tree, the on-disk b+tree not only has different structures of the leaf page and internal page, but also has different conditions for merge or redistribution, and only one internal page has increased. Therefore, we divide the case of the leaf page and the case of the internal page.
 - `adjust_root`: whether it is a leaf page or an internal page, when deletion occurs in the root, just erase it. However, what is newly added is that it makes the value of the leaf page compact.
 
 ### Similarly working function
 
 ---
 
-- `find_leaf`: returns the page number of the appropriate leaf page where the key you want to find exists.
+- `find_leaf`: returns the page number of the appropriate leaf page number where the key you want to find exists.
 - `insert_into_internal_after_splitting`: This is a function of splitting this page if overflow occurs when inserting a key into the internal page.
 - `insert_into_internal`: When a key is inserted into an internal page, overflow does not occur.
-- `insert_into_person`: A function called when inserting a new key into the parent page. At this time, the page where the insertion operation takes place is an internal page, so the insert_into_internal function is called from the inside.
+- `insert_into_parent`: A function called when inserting a new key into the parent page. At this time, the page where the insertion operation takes place is an internal page, so the insert_into_internal function is called from the inside.
 - `start_new_tree`: When a key is tried to insert but there is no tree, it creates a new root page. At this time, this root page is a leaf page. The parent page of the root page is 0, and whenever the root page changes, the header page must be modified, so the set_rootnum of the disk space manager is called.
 - `coalesce_internal`: similar to the operation in-memory b+tree. However, the characteristic of on-disk appears in that after reading the children of the page that merge and disappear, the parent number must be changed and write again.
-- `redistribution_internal`: similar to the operation in-memory b+tree. It is a function called when the key of the internal page is deleted, less than the minimum number of keys, and cannot be combined with the brother page.
+- `redistribution_internal`: similar to the operation in-memory b+tree. It is a function called when the key of the internal page is deleted, less than the minimum number of keys, and cannot be combined with the sibling page.
 
 ### API
 
@@ -168,4 +165,6 @@ Files and index managers are located in the upper layer of the buffer manager of
 - `db_insert`: It is an API that provides an insert operation. The root page number of the current table is received from the header page through get_rootnum. If root_num is 0, call start_new_tree, otherwise proceed with insertion through insert_into_leaf or insert_into_leaf_after_splitting. If the insertion is successful, return 0. Otherwise, return non-zero value.
 - `db_delete`: It is an API that provides deletion operations. After getting the root num from the header page through get_rootnum, return the non-zero value if the root does not exist. After that, find the appropriate leaf page and call delete_entry to proceed with the deletion operation. If the deletion is successful, return 0. Otherwise, return non-zero value.
 - `init_db`: It is an API that initializes DBMS. Mapping the table_id and file descriptor is performed by the disk space manager, and the header page is also managed by the disk space manager, so there is nothing to do yet.
-- `shutdown_db`: It is an API that shuts down DBMS. Call file_close_table_files from the inside. This closes all open files.
+- `shutdown_db`: It is an API that shuts down DBMS. Call file_close_table_files from the inside. This closes all opened files.
+
+**When all API are called, it goes through the process of calling `isValid_table_id`, the api of the disk space manager, to see if the table_id entered the parameter is valid.**
