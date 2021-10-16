@@ -7,5 +7,5 @@ Project 2 consists of a disk space manager and a file index manager. The disk sp
 *  [file_test.cc](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/blob/master/project2/db_project/test/file_test.cc)
 
 ## Files and index manager
-*   bpt.h
-*   bpt.cc
+*   [bpt.h](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/blob/master/project2/db_project/db/include/bpt.h)
+*   [bpt.cc](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/blob/master/project2/db_project/db/src/bpt.cc)
