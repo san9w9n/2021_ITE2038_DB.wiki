@@ -7,7 +7,7 @@
       - [The implementation of files and index manager](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/File-index-manager#the-implementation-of-files-and-index-manager)
   - [Google unit test](Google-unit-test)
 - [Project3](Project3)
-  - [Buffer layer](Buffer-layer)
+  - [Buffer manager](Buffer-manager)
 
 ---
 
