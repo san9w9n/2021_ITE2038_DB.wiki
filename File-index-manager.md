@@ -167,4 +167,4 @@ Files and index managers are located in the upper layer of the buffer manager of
 - `init_db`: It is an API that initializes DBMS. Mapping the table_id and file descriptor is performed by the disk space manager, and the header page is also managed by the disk space manager, so there is nothing to do yet.
 - `shutdown_db`: It is an API that shuts down DBMS. Call file_close_table_files from the inside. This closes all opened files.
 
-**When all API are called, it goes through the process of calling `isValid_table_id`, the api of the disk space manager, to see if the table_id entered the parameter is valid.**
+**When all API are called, it goes through the process of calling `isValid`, the api of the disk space manager, to see if the table_id entered the parameter is valid.**
