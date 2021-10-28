@@ -13,9 +13,8 @@ The disk space manager I implemented is the second way to store it in a file. Th
 ### Structure defined in file.h
 
 ---
+
 - `Table* table`: For a more reliable separation from the upper layer of the disk space manager, instead of giving the return value of file_open_table_file as a file descriptor, i try to return by mapping the table_id. while considering whether to map the table_id and file descriptor by using stack or array, it was judged that it would be effective to take time for O(1) to check whether the table_id is a valid. Stack has a disadvantage in that it takes time of O(n) to search for values, so an array of table structures was selected.
-- `pageheader_t`
-    - The header of the page. There are variables indicating the parent page number of the page, variables that distinguish whether this page is leaf or internal, and variables that indicate the number of keys.
 - `branch_t`
     - structure that acts as a branch in the internal page. There is a variable representing the key and its right child. In the case of the leftmost child, it is managed separately inside the internal page.
 - `slot_t`
@@ -23,17 +22,12 @@ The disk space manager I implemented is the second way to store it in a file. Th
 - `leafbody_t`
     - It is a leaf body structure that is the body of the leaf page. As a slotted page, a value is stored at the bottom of the slot at the top. Because the same memory is used through the union, there may be a risk that the memory of the value or slot overlaps with each other, but this can be done safely through the free space of the leaf page. And every time b+tree split or delete, you can solve this problem if make the value compact.
 - `Page_t`
-    - It is a page structure operating in memory. When reading or writing *page_t* by calling the API of the file manager in the upper layer, it must be read and written immediately without interpretation of any contents.
+    - It is a page structure operating in memory. the page_t structure are used as header, free, Internal, leaf page.  When reading or writing *page_t* by calling the API of the file manager in the upper layer, it must be read and written immediately without interpretation of any contents.
     - The first 128 bytes consist of a page header, a free space used in a leaf page, and Rsibling in leaf/leftmost in the internal, and the rest consist of a leafbody in the leaf or branch in the internal. Total size is 4096 bytes.
-- `headerPg_t`
-    - It is used to give detail information about the file. There are *free_num*, which refers to the ID of the first free page, and *num_pages*, which is the number of pages present in the current file. *char reserved[4080]* was used to match with the page size of 4096 bytes. If there is no current free page in the file, *free_num* should be zero.
-    - The *headerPg_t* can only be read and written inside the file manager.
-- `freePg_t`
-    - It is free page structure. Like the format of the linked list, there is a *nextfree_num* indicating the ID of the next free page. Therefore, the *pagenum* of the page, which was most recently free page through API, becomes *free_num* of *headerPg_t*.
-    - The *nextfree_num* of the last free page should be zero.
 
 **`__attribute__(_packed__)` provided by gcc was used to eliminate padding that occurs automatically when creating structures.**
-### API, some functions, and a structure defined in file.cc
+
+### API, some functions, and a structure defined in [file.cc](http://file.cc/)
 
 ---
 
@@ -41,7 +35,7 @@ The disk space manager I implemented is the second way to store it in a file. Th
 - `int isValid_table(int64_t table_id)`: This API determines whether table_id is a valid table_id. If the fd value included in the *table_id*th index of the table array is negative, it is an invalid table_id.
 - `int64_t file_open_table_file(const char* path)`
     1. It opens the file by using open() function. when there is no such file, then because of *O_CREAT*, new files will be generated. *O_SYNC* is used to synchronize all file inputs and outputs. However, to ensure synchronization, *fsync()* was called when pwrite operated normally.
-    2. If `fd` is valid, add a new fd and file path to the table array. 
+    2. If `fd` is valid, add a new fd and file path to the table array.
     3. In addition, after allocating memory to the *headerPg*, the function `header_page_rdwr` is called in READ mode. If it has successfully read the *headerPg*, but the file is first created, or if none of the pages exist in the current file, call the `make_free_pages` to increase the size of the file by 10MIB.
     4. Then, by the function `ssize_t header_page_rdwr` with WRITE mode, changed *headerPg stored on file.*
     5. Finally, to distinguish the opened file, file descriptor's value will be returned.
@@ -68,18 +62,10 @@ The disk space manager I implemented is the second way to store it in a file. Th
     4. Finally, the *headerPg which changed* is also stored on file by using the function `header_page_rdwr` with WRITE mode.
 - `void file_read_page(int table_id, pagenum_t pagenum, page_t* dest)`
     1. When 4096 bytes is read through the pread() starting with the offset indicated by *pagenum* in the file, the contents of the file must enter the *dest* without any interpretation.
-    2. However, if the *pagenum* is zero, it can approach the header page. Therefore, this API only works when the pagenum is not 0.
 - `void file_write_page(int table_id, pagenum_t pagenum, const page_t* src)`
     1. When page_t is written in a file, the upper layer is expected to be stored in the file as it is without any change in value. Therefore, page_t is stored in the file as it is.
-    2. However, if the *pagenum* is zero, it can approach the header page. Therefore, this API only works when the pagenum is not 0.
 - `void file_close_table_files()`
     - Run close by taking out the *fd* on the table array one by one.
-
-- `pagenum_t get_rootnum(int64_t table_id)`
-    - Among the values of the header page, the other values except root_num need not be viewed in the upper layer, so getter was used.
-
-- `void set_rootnum(int64_t table_id, pagenum_t root_num)`
-    - The rest of the values of the header page except root_num should not be changed in the upper layer.
 
 ### Error Handling
 
