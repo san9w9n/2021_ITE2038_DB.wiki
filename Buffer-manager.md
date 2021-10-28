@@ -26,11 +26,21 @@ Three methods were devised for handling the header page. Among them, I used the 
 
   If the page that file index manager look for at buffer_read_page does not exist in buffer, buffer manager must read the page from the disk. However, if the buffer pool is full at this time, it have to select a victim. At this time, my project used the LRU policy. It was supposed to be implemented as a double-linked list in the assignment specification, and I developed a little further from it to utilize the deque (double-ended queue). The most recently referenced frame is located at the front of the deque. That is, the lastLRU stores the index of the most recently referenced frame, and the firstLRU stores the index of the oldest frame referenced. In this way, when referring to a frame as buffer_read_page or buffer_alloc_page, the index of this frame is made to be the lastLRU after the deque. In addition, when selecting a victim, it is determined whether or not to select the frame as a victim, starting with the oldest frame referenced, that is, the firstLRU.
 
+### Use of hash function
+
+---
+
+When the number of frames currently in use is less than the total number of buffers, the index in the frame array of buffers must be determined. I tried to find an empty frame simply by touring from beginning to end. And when looking for a page in buffer, I tried to find it while traveling forward from the lastLRU. This unconditionally takes linear time. However, if the hash function is used, it can be found relatively at once when the page exists. Therefore, hash function was used.
+
 ### Pinning and Unpinning
 
 ---
 
   The pin count is used to check whether the frame of the buffer pool is currently being referenced. If is_pinned is greater than 0, this frame should not be selected as victim because the frame is currently being referenced. Initially, I thought of a way to increase is_pinned by 1 when calling buffer_read_page or buffer_alloc_page and then decrease when calling buffer_write_page. However, in the case of db_find, since buffer_write_page is not required, this method does not make is_pinned zero, so it is designed to reduce the pin_count when used in the top layer by creating a manage_pin API. In addition, if all frames are pinned, an error occurs and the program is terminated.
+
+**Special case: When all frames are pinned**
+
+This is a problem because we cannot determine the victim frame if all frames are currently in use in the upper layer. At first, when all the pages were pinned, I tried to save them directly to the file using the API of the file manager in the buffer layer. However, the problem that arises here is that if an unexpected error occurs, only some pages are stored on the disk. If this happens, I thought I had to do something complicated in the next recovery process. Therefore, during init buffer, the number of buffers was unconditionally made to be 5 or more. This can be done because it is not a multi-thread now, but when it changes to a multi-thread later, it should be handled differently.
 
 ## The description of API and some functions and structures
 
@@ -44,7 +54,7 @@ Three methods were devised for handling the header page. Among them, I used the 
 ### Functions
 
 ---
-
+- `buf_hashFunction` : This is a hash function using table_id and pagenum as keys. 
 - `append_LRU` : It is to add a new index at the end of the LRU deque.
 - `delete_LRU` : It is to delete the index existing in LRU deque.
 - `delete_append_LRU` : Call delete_LRU and append_LRU in order and put the index to the last.
