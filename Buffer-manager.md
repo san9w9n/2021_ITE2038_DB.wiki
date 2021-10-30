@@ -30,7 +30,7 @@ Three methods were devised for handling the header page. Among them, I used the 
 
 ---
 
-When the number of frames currently in use is less than the total number of buffers, the index in the frame array of buffers must be determined. I tried to find an empty frame simply by touring from beginning to end. And when looking for a page in buffer, I tried to find it while traveling forward from the lastLRU. However, it was judged that this method was not good because it increased the frequency of access to memory. Therefore, i use a simple hash function to find an empty frame or find a specific page a little faster.
+When the number of frames currently in use is less than the total number of buffers, the index in the frame array of buffers must be determined. I tried to find an empty frame simply by touring from beginning to end. And when looking for a page in buffer, I tried to find it while traveling forward from the lastLRU. However, it was judged that this method was not good because most of the work ends at linear time. However, I thought that using hash function could finish the work a little faster than linear time.
 
 ### Pinning and Unpinning
 
