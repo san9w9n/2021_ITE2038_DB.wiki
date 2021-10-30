@@ -30,7 +30,7 @@ Three methods were devised for handling the header page. Among them, I used the 
 
 ---
 
-When the number of frames currently in use is less than the total number of buffers, the index in the frame array of buffers must be determined. I tried to find an empty frame simply by touring from beginning to end. And when looking for a page in buffer, I tried to find it while traveling forward from the lastLRU. This unconditionally takes linear time. However, if the hash function is used, it can be found relatively at once when the page exists. Therefore, hash function was used.
+When the number of frames currently in use is less than the total number of buffers, the index in the frame array of buffers must be determined. I tried to find an empty frame simply by touring from beginning to end. And when looking for a page in buffer, I tried to find it while traveling forward from the lastLRU. However, it was judged that this method was not good because it increased the frequency of access to memory. Therefore, i use a simple hash function to find an empty frame or find a specific page a little faster.
 
 ### Pinning and Unpinning
 
@@ -48,7 +48,7 @@ This is a problem because we cannot determine the victim frame if all frames are
 
 ---
 
-- `frame_t` : There are several frames inside the buffer pool, and frame_t is one frame. is_buf is a purpose of checking whether a corresponding frame is in a page allocated state. If is_buf is 0, then this frame means an empty frame.
+- `frame_t` : There are several frames inside the buffer pool, and frame_t is one frame. is_buf is a purpose of checking whether a corresponding frame is in a page allocated state. If is_buf is 0, then this frame means an empty frame. In addition, in the case of is_dirty and is_buf, only values of 0 and 1 will be used, so int8_t data type was used to lower the size of the frame_t structure. Moreover, in the task specification, the location of is_dirty was after pagenum, but is_buf and is_dirty were sent to the last because they could benefit from alignment if sent to the last.
 - `buffer_pool_t` : It is a structure that can contain several frames. num_frames are the number of non-empty frames, and num_bufs are the number of allocated buffers.
 
 ### Functions
@@ -60,7 +60,7 @@ This is a problem because we cannot determine the victim frame if all frames are
 - `delete_append_LRU` : Call delete_LRU and append_LRU in order and put the index to the last.
 - `hit_idx` : It is to check if there is a page in the buffer pool that the file index manager want to find. If yes, call delete_append_LRU of the frame, return the index. return -1 if not.
 - `find_empty_frame` : When hit_idx fails, if the current buffer pool's num_frames are less than num_bufs, return the index of the empty frame. At this time, the append_LRU is called from the inside.
-- `give_idx` : When hit_idx fails, if the num_frames of the current buffer pool are greater than num_bufs, a victim is selected through LRU policy. At this time, if the frame currently pointed to by CLK is pinned, move on, and if not, check is_ref. At this time, if is_ref is 1, change it to 0 and move on to the next LRU index. If is_ref is 0, check is_dirty. At this time, if is_dirty is 1, write the corresponding page to the disk. Otherwise, empty the corresponding page and return the index.
+- `give_idx` : When hit_idx fails, if the num_frames of the current buffer pool are greater than num_bufs, a victim is selected through LRU policy. At this time, if the frame currently pointed to by "i" is pinned, move on, and if not, check is_dirty. At this time, if is_dirty is 1, write the corresponding page to the disk. Otherwise, empty the corresponding page and return the index.
 
 ### API
 
