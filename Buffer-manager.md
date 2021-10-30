@@ -20,6 +20,42 @@ Three methods were devised for handling the header page. Among them, I used the 
 2.   Make a separate buffer that only manages the header page. This design excludes the header page from the LRU policy. In other words, whenever the index layer need a header page, it can just access this buffer. Since there is one header page for each table_id, the buffer layer can store the header page in this buffer when the table is first opened. However, as mentioned above, this violates the LRU policy. Even If the header page was the last to be referred, and there is no pin, the header page is not a victim.
 3.   **This is the method I applied to this project.** The header page is managed in the same buffer pool as other pages. And even in situations where the header page changes, if the header page does not exist, the buffer manager have to select a new victim and read the header page to the frame. buffer_alloc_page and buffer_free_page were implemented by changing the header in buffer and checking is_dirty if changed. Detailed API implementation will be described later.
 
+
+### Detail logic of the `buffer_alloc_page`
+
+--- 
+- **Case 1:** There is a header page in buffer
+    - Subcase 1: The free page no longer exists in the file
+        1. If the header page is dirty, flush the header page.
+        2. Through file_alloc_page, the size of the file is doubled and a new pagenum is assigned. At this time, numerous free pages can be created.
+        3. Find the frame index which the newly assigned pagenum will enter.
+        4. Renew the header page from the disk.   
+    - Subcase 2: There is a free page in the file        
+        1. Make the nextfree_num of the header page existing in buffer a new allocation pagenum.        
+        2. Read the page corresponding to the newly assigned page to buffer.        
+        3. The nextfree_num of the header page existing in buffer is replaced with the nextfree_num of the newly assigned page.
+        4. Mark the header page as dirty.
+       <br/>        
+- **Case 2:** There is no header page in buffer
+    1. A new page num is assigned by calling file_alloc_page immediately.
+    2. After that, the header page is newly read in buffer.
+    3. The newly assigned page is also read in buffer.
+
+### Detail logic of the `buffer_free_page`
+
+---
+
+- **Case 1:** There is a header page in buffer
+    1. Set the nextfree_num of the page to be free to the nextfree_num of the header page.
+    2. Put the page to be free in the free page list through file_write_page.
+    3. change the nextfree_num of the header page existing in the buffer to the pagenum of the page to be free.
+    4. The header page existing in the buffer is denoted by dirty. 
+    <br/>
+- **Case 2:** There is no header page in buffer
+    1. Call file_free_page immediately.
+    2. After that, find the frame in which the header page will be entered.
+    3. Read the header page as buffer.
+
 ### Page replacement policy (LRU policy)
 
 ---
