@@ -10,6 +10,8 @@
   - [Buffer manager](Buffer-manager)
 - [Project4](Project4)
   - [Lock table](Lock-table)
+- [Project5](Project5)
+  - [Concurrency Control](Concurrency-Control)
 
 ---
 
