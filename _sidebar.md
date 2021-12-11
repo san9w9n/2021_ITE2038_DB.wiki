@@ -15,6 +15,8 @@
       - [Milestone 1 - Lock Manager](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Concurrency-Control#milestone-1-lock-manager)
       - [Milestone 2 - Two optimization techniques](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Concurrency-Control#milestone-2-two-optimization-techniques)
       - [Important functions](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Concurrency-Control#important-functions)
+- [Project6](Project6)
+  - [Log manager](Log-manager)
 
 ---
 
