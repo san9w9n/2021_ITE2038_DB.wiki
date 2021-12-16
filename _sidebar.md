@@ -17,6 +17,8 @@
       - [Important functions](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Concurrency-Control#important-functions)
 - [Project6](Project6)
   - [Log manager](Log-manager)
+      - [Project6 - Log Manager](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Log-manager#project6-log-manager)
+      - [Detail Recovery process](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Log-manager#detail-recovery-process)
 
 ---
 
