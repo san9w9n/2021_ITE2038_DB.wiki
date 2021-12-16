@@ -64,7 +64,7 @@ And before the buffer page is flushed to the disk, we will use Write Ahead Loggi
 3. Pop the largest LSN in the priority queue.
 4. Read the log corresponding to the LSN from the file.
 5. If the type of log is BEGIN, a rollback log is issued.
-6. If the type of log is COMPENSATE, there is no need to undo, so follow the prev_LSN to find the UPDATE log or BEGIN log and put the LSN of the log into the priority queue.
+6. If the type of log is COMPENSATE, It does not need to undo, so follow the prev_LSN to find the UPDATE log or BEGIN log and put the LSN of the log into the priority queue.
 7. When the type of log is UPDATE.
    - If the previous log of this log is an update log, then next_undo_LSN is set to the corresponding LSN, otherwise set to 0.
    - If the page→LSN is less than the LSN of the log, move to 8.
