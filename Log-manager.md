@@ -26,3 +26,49 @@ And before the buffer page is flushed to the disk, we will use Write Ahead Loggi
 - Undo : After Redo is over, it is a step of rolling back the elements modified by the loser. In this case, a compensation log entry must be created. The reason for making the compensation log entry is to make aborted transaction a winner. In the next recovery, the redo for the rollback of this transaction can proceed through the compensation log entry.
 
 ## Detail Recovery process
+
+### `init_db()`
+
+---
+
+- When the `init_db()` API is first called, the header_log is first read. The header_log used the first 12 bytes of the log file to store last_trx_id, which was last used by DBMS, and record the last offset of the log file.
+- If the log file was first created, create a new header_log and save it to the file.
+- If the flushed_LSN of the header_log is 12, recovery is omitted because recovery does not currently need to be performed. last_trx_id is recorded to use the trx_id after the last used trx_id.
+
+### Analysis pass
+
+---
+
+1. Read in order from the next log of the header log.
+   - If the type of log is BEGIN, put the corresponding trx_id in the loser set and the corresponding transaction in the loser_trx.
+   - If the type of log is COMMIT or ROLLBACK, this transaction is a winner because it is a transaction that has successfully completed its work. Therefore, erase it from the loser set and loser_trx and put it in the winner set.
+   - If the type of log is UPDATE or COMPENSATE, it modifies the last_LSN of the loser_trx. This last_LSN is a member variable that is later required for undo operations.
+2. If the LSN is less than the flushed LSN, it returns to 1. Otherwise, Analysis pass ends.
+
+### Redo pass
+
+---
+
+1. Read in order from the next log of the header log.
+2. When the type of log is UPDATE or COMPENSATE.
+   - The page of the corresponding table is read from buffer.
+   - If the page→LSN is less than the LSN of the log, redo is performed, otherwise consider-redo is performed.
+3. If the LSN that should be read now is less than the flushed LSN, it returns to 1. Otherwise, redo pass ends.
+
+### Undo pass
+
+---
+
+1. Put the last_LSN of the transactions in the loser_trx_map into the priority queue.
+2. If the priority queue is empty, move to 9.
+3. Pop the largest LSN in the priority queue.
+4. Read the log corresponding to the LSN from the file.
+5. If the type of log is BEGIN, a rollback log is issued.
+6. If the type of log is COMPENSATE, there is no need to undo, so follow the prev_LSN to find the UPDATE log or BEGIN log and put the LSN of the log into the priority queue.
+7. When the type of log is UPDATE.
+   - If the previous log of this log is an update log, then next_undo_LSN is set to the corresponding LSN, otherwise set to 0.
+   - If the page→LSN is less than the LSN of the log, move to 8.
+   - After issuing the compensate log, proceed undo.
+   - If the next_undo_LSN is 0, issue a rollback log, otherwise put the next_undo_LSN into the priority queue.
+8. Move to 2.
+9. Undo pass ends.
