@@ -20,7 +20,7 @@
       - [Project6 - Log Manager](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Log-manager#project6-log-manager)
       - [Detail Recovery process](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Log-manager#detail-recovery-process)
       - [Changes from the existing project](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Log-manager#changes-from-the-existing-project)
-
+      - [Execution screen](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/wikis/Log-manager#execution-screen)
 ---
 
 - [Sidebar](_sidebar)
