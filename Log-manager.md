@@ -74,7 +74,7 @@ And before the buffer page is flushed to the disk, we will use Write Ahead Loggi
 8. Move to 2.
 9. Undo pass ends.
 
-## Changing the existing project
+## Changes from the existing project
 
 ### Buffer manager
 
@@ -90,7 +90,7 @@ In the existing `buffer_read_page()`, the page latch could only be caught when t
 
 4. After that, return the address of the page.
 
-### Changes in `db_find()` and `db_update()`
+### `db_find()` and `db_update()`
 
 ---
 
