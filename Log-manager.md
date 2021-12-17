@@ -109,3 +109,9 @@ When it was confirmed that the record existed, the page latch was released and `
 6. Hold the lock table latch again and return to number 3.
 
 7. Return the buffer frame index.
+
+## Execution screen
+
+### Normal recovery
+
+---
