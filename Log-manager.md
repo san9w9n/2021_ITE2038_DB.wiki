@@ -73,3 +73,39 @@ And before the buffer page is flushed to the disk, we will use Write Ahead Loggi
    - If the next_undo_LSN is 0, issue a rollback log, otherwise put the next_undo_LSN into the priority queue.
 8. Move to 2.
 9. Undo pass ends.
+
+## Changing the existing project
+
+### Buffer manager
+
+---
+
+In the existing `buffer_read_page()`, the page latch could only be caught when the page latch was unlocked, so we had to wait for another transaction to release the page latch. However, there was a problem that occurred here. In this state, the buffer pool latch is held, so the buffer pool latch is held continuously while waiting for another transaction. Therefore, no one can access the buffer pool. Therefore, the logic of the buffer_read_page API was changed.
+
+1. Hold the buffer pool latch.
+
+2. If the latch of the page is held, release the buffer pool latch and return to 1. Otherwise, go to number 3.
+
+3. Hold the page latch, and make the state of the page LOCKED.
+
+4. After that, return the address of the page.
+
+### Changes in `db_find()` and `db_update()`
+
+---
+
+When it was confirmed that the record existed, the page latch was released and `lock_acquire()` was called without holding the page latch. However, this can lead to a problem in which the record found disappears. For this reason, the page latch must be held continuously until the two APIs are terminated. However, among the problems that may occur at this time, if a conflict occurs inside `lock_acquire()` and the transaction has to wait, wait while holding the page latch should not be performed. Therefore, it was changed to the following order.
+
+1. Call the `lock_acquire()` API while holding the page latch.
+
+2. Hold the lock table latch.
+
+3. Find the conflict. If there is no conflict, move to 7.
+
+4. Since a conflict has occurred, release the page latch and wait.
+
+5. When transaction wake up, release the lock table latch, then hold the page latch.
+
+6. Hold the lock table latch again and return to number 3.
+
+7. Return the buffer frame index.
