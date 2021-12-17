@@ -34,6 +34,7 @@ And before the buffer page is flushed to the disk, we will use Write Ahead Loggi
 - When the `init_db()` API is first called, the header_log is first read. The header_log used the first 12 bytes of the log file to store last_trx_id, which was last used by DBMS, and record the last offset of the log file.
 - If the log file was first created, create a new header_log and save it to the file.
 - If the flushed_LSN of the header_log is 12, recovery is omitted because recovery does not currently need to be performed. last_trx_id is recorded to use the trx_id after the last used trx_id.
+- If recovery is over, flush all log buffers, and flush all dirty frames. Therefore, when recovery ends normally, all logs except the header log are eliminated by using ftruncate() because the current logs is no longer needed.
 
 ### Analysis pass
 
