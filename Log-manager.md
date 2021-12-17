@@ -115,3 +115,16 @@ When it was confirmed that the record existed, the page latch was released and `
 ### Normal recovery
 
 ---
+   - [Normal recovery](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/blob/master/project6/recovery_screen/normal_recovery.JPG)
+
+In the middle of transaction, an error occurred due to an unexpected situation. After that, recovery was carried out without a crash. Consider-redo did not occur because the frames in the buffer pool have not been flushed. In addition, it can be seen that the update that the last trx 4 did was not reflected because it remained only in the log buffer and has not been flushed.
+
+### Redo crash → Undo crash → Normal recovery
+
+---
+
+   - [Redo crash](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/blob/master/project6/recovery_screen/REDO_crash1.JPG)
+   - [Undo crash](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/blob/master/project6/recovery_screen/UNDO_crash1.JPG)
+   - [Normal recovery](https://hconnect.hanyang.ac.kr/2021_ite2038_13182/2021_ite2038_2018008877/-/blob/master/project6/recovery_screen/Recovery_after_crash1.JPG)
+
+It doesn't matter if a crash occurs in the middle of redoing. This is because logs are stored well in the stable logfile anyway. However, when an undo-crash occurs, all but the transaction in which the rollback log was issued (and was flushed well) must become losers again. In the case of the execution example, it can be seen that a crash occurred during undoing of trx 1 proceeded, and undoing was performed again in Normal recovery.
